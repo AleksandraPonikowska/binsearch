@@ -1,0 +1,2061 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Laboratorium Wyszukiwania Binarnego</title>
+<meta name="claude:search" content="A Polish interactive lesson on binary search. Click numbers and ask whether the secret is bigger, narrow red and green zones with L and R pointers, build C++ code step by step, and race linear against binary search.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+<style>
+/* Układ: jeden biały ekran na każdy krok, przyciski nawigacji i przełącznik opisów na dole */
+:root {
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #ffffff;
+  --ink: #3e2418;
+  --line: #d5e6f4;
+  --blue: #b9d9f1;
+  --red: #f4a9a3;
+  --green: #a8dca8;
+  --sug: #ffe59a;
+  --lin: #a8502c;
+  --bin: #2a72b0;
+  --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+[hidden]:not([hidden=until-found i]) {
+  display: none !important;
+}
+
+img {
+  max-width: 100%;
+}
+
+body {
+  background-color: #ffffff;
+  color: #3e2418;
+  font: 400 17px/1.55 var(--font);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-width: 1500px;
+  margin: 0 auto;
+  color: #3e2418;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-block: 16px;
+}
+
+section {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 10px;
+  min-width: 0;
+}
+
+h1 {
+  color: #3e2418;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0 0 2px;
+  line-height: 1.2;
+}
+
+p {
+  color: #3e2418;
+  margin: 0;
+  max-width: 75ch;
+}
+
+code {
+  color: #3e2418;
+  font-family: var(--mono);
+  font-size: 0.9em;
+  font-weight: 700;
+  background: #f0f6fb;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* Tryb nauczyciela: ukrywanie nagłówków, akapitów opisowych oraz komunikatów na żywo */
+body.hide-descriptions main h1,
+body.hide-descriptions main p:not(.keep-visible),
+body.hide-descriptions main .msg,
+body.hide-descriptions main .deduction-box {
+  display: none !important;
+}
+
+.counter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 0.95rem var(--font);
+  color: #3e2418;
+  background: #f5f5f4;
+  border: 1px solid #d6d3d1;
+  padding: 7px 15px;
+  border-radius: 999px;
+  align-self: flex-start;
+  line-height: 1.2;
+  box-sizing: border-box;
+}
+
+.counter-badge span {
+  font-family: var(--mono);
+}
+
+/* Przyciski: ciemnobrązowe tło (#3e2418) i biały tekst (#ffffff) */
+button {
+  font: 700 0.95rem var(--font);
+  letter-spacing: -0.005em;
+  background-color: #3e2418;
+  color: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  background-color: #573424;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+button.pill-btn,
+#footer-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 700 0.95rem/1.2 var(--font);
+  color: #3e2418;
+  background: #f5f5f4;
+  border: 1px solid #d6d3d1;
+  padding: 7px 15px;
+  border-radius: 999px;
+  height: 36px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+button.pill-btn:hover:not(:disabled),
+#footer-reset:hover:not(:disabled) {
+  background: #e7e5e4;
+}
+
+button.arrow-btn {
+  font: 700 1.15rem var(--mono);
+  padding: 8px 18px;
+  min-width: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Pola input: białe tło (#ffffff), ciemnobrązowy tekst (#3e2418) i pastelowo niebieskie obramowanie */
+input {
+  font: 700 0.95rem var(--mono);
+  background-color: #ffffff;
+  color: #3e2418;
+  border: 2px solid var(--blue);
+  border-radius: 10px;
+  padding: 8px 14px;
+  width: 9.5em;
+}
+
+input[type=checkbox] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #3e2418;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+label {
+  color: #3e2418;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-desc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 700 0.95rem/1.2 var(--font);
+  color: #3e2418;
+  background: #f5f5f4;
+  border: 1px solid #d6d3d1;
+  padding: 7px 15px;
+  border-radius: 999px;
+  height: 36px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.toggle-desc:hover {
+  background: #e7e5e4;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bin);
+  outline-offset: 2px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-block: 6px;
+}
+
+.msg {
+  color: #3e2418;
+  min-height: 1.5em;
+  font-weight: 700;
+}
+
+/* Pasek interaktywnych kafelków */
+.line {
+  position: relative;
+  padding-top: 52px;
+  container-type: inline-size;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cells {
+  display: flex;
+  gap: 2px;
+  height: 86px;
+  margin-bottom: 26px;
+}
+
+
+
+.cells div {
+  flex: 1;
+  min-width: 0;
+  background: var(--blue);
+  color: #3e2418;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 11px/1 var(--mono);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: background-color 0.12s ease;
+}
+
+.few .cells {
+  gap: 8px;
+}
+
+.few .cells div {
+  writing-mode: horizontal-tb;
+  transform: none;
+  font-size: 1.3rem;
+  border-radius: 10px;
+}
+
+.cells div.red {
+  background: var(--red);
+  color: #3e2418;
+}
+
+.cells div.green {
+  background: var(--green);
+  color: #3e2418;
+}
+
+.cells div.sug {
+  background: var(--sug);
+  color: #3e2418;
+}
+
+/* Chmurka dialogowa z pytaniem do komputera */
+.top-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qa-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 36px;
+}
+
+.chat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 14px;
+  font: 600 0.95rem var(--font);
+  background: #f5f5f4;
+  border: none;
+  color: #3e2418;
+}
+
+.chat-pill.ans-yes {
+  background: #f4a9a3;
+}
+
+.chat-pill.ans-no {
+  background: #a8dca8;
+}
+
+.deduction-box {
+  background: #f8fbfd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  max-width: 75ch;
+  line-height: 1.55;
+}
+
+/* Slajd z tablicą: kolorowe kafelki oraz znaczniki L i R */
+.arr-wrap {
+  position: relative;
+  overflow-x: auto;
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+.arr-cells {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.arr-cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 52px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #3e2418;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.arr-cell:hover {
+  transform: translateY(-2px);
+}
+
+.arr-cell .val {
+  font: 700 1.2rem var(--mono);
+}
+
+.arr-cell .idx {
+  font: 600 0.76rem var(--mono);
+  opacity: 0.75;
+  margin-top: 3px;
+}
+
+
+
+.arr-cell.red {
+  background: var(--red);
+  color: #3e2418;
+}
+
+.arr-cell.green {
+  background: var(--green);
+  color: #3e2418;
+}
+
+.arr-cell.sug {
+  background: var(--sug);
+  color: #3e2418;
+}
+
+.arr-mark-l {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 13px/1 var(--mono);
+  color: #3e2418;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.arr-mark-r {
+  position: absolute;
+  bottom: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 13px/1 var(--mono);
+  color: #3e2418;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mark {
+  position: absolute;
+  top: 28px;
+  font: 700 13px/1 var(--mono);
+  color: #3e2418;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mark.r {
+  top: 146px;
+}
+
+.mark.m {
+  top: 4px;
+}
+
+.bubble {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  background: #3e2418;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 2px 10px;
+  font: 700 14px/1.3 var(--mono);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ends {
+  color: #3e2418;
+  display: flex;
+  justify-content: space-between;
+  font: 700 0.85rem var(--mono);
+}
+
+@container (max-width: 1050px) {
+  .line:not(.few) .cells div {
+    font-size: 0;
+  }
+}
+
+@container (max-width: 600px) {
+  .line:not(.few) .cells {
+    gap: 0;
+  }
+  .line:not(.few) .cells div {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .line .cells div.sug {
+    background: #3e2418;
+    color: #ffffff;
+  }
+  .few .cells {
+    gap: 4px;
+  }
+  .few .cells div {
+    font-size: 1.05rem;
+  }
+}
+
+/* Sekcja kodu C++ i podglądu zmiennych */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  align-items: flex-start;
+}
+
+pre {
+  color: #3e2418;
+  margin: 0;
+  font: 400 15px/1.65 var(--mono);
+  overflow-x: auto;
+  max-width: 100%;
+  background: #f8fbfd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 8px;
+}
+
+pre div {
+  color: #3e2418;
+  padding: 2px 12px;
+  white-space: pre;
+  min-height: 1.65em;
+  border-radius: 6px;
+}
+
+pre div.on {
+  background: var(--sug);
+  color: #3e2418;
+  font-weight: 700;
+}
+
+.build-code {
+  min-width: min(100%, 480px);
+  min-height: 240px;
+}
+
+.vars {
+  color: #3e2418;
+  font: 600 16px/1.85 var(--mono);
+  background: #f8fbfd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 18px;
+}
+
+.vars-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vars b {
+  color: #3e2418;
+  display: block;
+  font-weight: 600;
+}
+
+/* Canvas i wykres SVG */
+canvas {
+  width: 100%;
+  height: 48px;
+  display: block;
+  border-radius: 8px;
+  background: var(--blue);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  max-width: 700px;
+  max-height: 52vh;
+  height: auto;
+  touch-action: pan-y;
+  flex: 2 1 320px;
+  min-width: 0;
+}
+
+svg text {
+  fill: #3e2418;
+  font: 600 13px var(--mono);
+}
+
+table {
+  color: #3e2418;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+td, th {
+  color: #3e2418;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 14px;
+  text-align: right;
+}
+
+th {
+  font-family: var(--font);
+  font-weight: 700;
+}
+
+#tbl tr.n-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+#tbl tr.n-row:hover {
+  background-color: #f0f6fb;
+}
+
+#tbl tr.n-row.active {
+  background-color: var(--sug);
+  font-weight: 700;
+}
+
+/* Stopka nawigacyjna */
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+
+footer > button {
+  font-size: 1.05rem;
+  padding: 10px 22px;
+}
+
+.footer-center {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+#dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#dots button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 2px solid #3e2418;
+  box-shadow: none;
+}
+
+#dots button:hover:not(:disabled) {
+  background-color: #f0e6e1;
+}
+
+#dots button[aria-current=step] {
+  background-color: #3e2418;
+  border-color: #3e2418;
+  transform: scale(1.15);
+}
+
+#next.go {
+  background-color: var(--bin);
+  color: #ffffff;
+  animation: nudge .8s ease-in-out 3;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateX(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #next.go {
+    animation: none;
+  }
+}
+
+@media (max-width: 650px) {
+  body {
+    font-size: 16px;
+  }
+  h1 {
+    font-size: 1.5rem;
+  }
+  footer > button {
+    padding: 8px 14px;
+    font-size: 0.95rem;
+  }
+  #dots {
+    gap: 6px;
+  }
+  #dots button {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+#s1 .ends, #s1 .bubble { display: none !important; }
+#s1 code { background: none; padding: 0; font: inherit; font-weight: 700; }
+
+/* question above the click counter */
+.top-hud { flex-direction: column; align-items: flex-start; }
+.top-hud .qa-box { order: -2; justify-content: flex-start; min-height: 44px; }
+.top-hud .arr-title { order: -1; }
+
+.arr-title { font-size: 1.35rem; font-weight: 700; min-height: 1.8em; }
+#s11 { gap: 6px; }
+#s11 pre { font-size: 14px; line-height: 1.45; padding: 8px; }
+#s11 pre div { padding-block: 0; min-height: 1.45em; }
+#s11 .vars { font-size: 15px; line-height: 1.7; }
+
+/* historia pytań jak w czacie: najnowsze na dole, starsze wyżej */
+.chat, .top-hud .qa-box.chat { display: flex; flex-direction: column; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; align-items: flex-start; gap: 6px 28px; height: 190px; min-height: 0; overflow: hidden; align-self: stretch; }
+.chat-row { max-width: 100%; }
+.chat .short { display: none; }
+.chat.compact { column-gap: 14px; row-gap: 4px; }
+.chat.compact .long { display: none; }
+.chat.compact .short { display: inline; }
+.chat.compact .chat-row { gap: 4px; }
+.chat.compact .chat-pill { padding: 4px 9px; font-size: .85rem; border-radius: 10px; }
+.chat-row { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.chat-row.live { opacity: .6; }
+.top-hud .arr-title.chat { font-size: 1rem; }
+#chat11.chat { flex: 1 1 320px; align-self: flex-start; min-width: 0; }
+</style>
+
+<div id="app">
+<main>
+  <!-- KROK 1: Zgadywanie 1..10 (zakres startowy l = 0, r = 10) -->
+  <section id="s1">
+    <div class="top-hud keep-visible">
+      <div class="counter-badge">Liczba kliknięć: <span id="cnt1">0</span></div>
+      <div class="qa-box chat keep-visible" id="qa1" aria-live="polite"></div>
+    </div>
+    <h1>Zgadnij liczbę</h1>
+    <p>Twoim zadaniem jest zgadnięcie liczby wylosowanej przez komputer (od 1 do 10). Na starcie wiemy tylko, że szukana liczba jest większa od <code>0</code> i niewiększa od <code>10</code>. Możesz pytać: „Czy Twoja liczba jest większa niż x?”, a komputer odpowie <b>TAK</b> (czerwone) lub <b>NIE</b> (zielone).</p>
+    <div id="g1"></div>
+    <div class="deduction-box" id="ded1" hidden></div>
+  </section>
+
+  <!-- KROK 2: Zgadywanie 1..100 (zakres startowy l = 0, r = 100) -->
+  <section id="s2" hidden>
+    <div class="top-hud keep-visible">
+      <div class="counter-badge">Liczba kliknięć: <span id="cnt2">0</span></div>
+      <div class="qa-box chat keep-visible" id="qa2" aria-live="polite"></div>
+    </div>
+    <h1>Zagrajmy teraz na większym przedziale</h1>
+    <p>Tym razem szukamy liczby od 1 do 100 (na starcie wiemy, że jest większa od <code>0</code> i niewiększa od <code>100</code>). Nadal pytamy: „Czy Twoja liczba jest większa niż x?” — zobacz, ile kliknięć może to zająć!</p>
+    <div id="g2"></div>
+    <div class="deduction-box" id="ded2" hidden></div>
+  </section>
+
+  <!-- KROK 3: Ręczne zawężanie przedziału L i R (start: L = 0, R = 100) -->
+  <section id="s3" hidden>
+    <div class="top-hud keep-visible">
+      <div class="counter-badge">Liczba kliknięć: <span id="cnt3">0</span></div>
+      <div class="qa-box chat keep-visible" id="qa3" aria-live="polite"></div>
+    </div>
+    <h1>Zawężaj zakres poszukiwań</h1>
+    <p>Startujemy od <code>L = 0</code> (czerwone — wiemy, że szukana liczba jest większa od 0) oraz <code>R = 100</code> (zielone — wiemy, że jest niewiększa od 100). Jeśli dowiesz się, że liczba jest większa niż <code>x</code>, automatycznie jest też większa od wszystkich liczb mniejszych od <code>x</code>!</p>
+    <p>Kliknij dowolną liczbę pomiędzy <b>L</b> oraz <b>R</b>, a następnie kliknij ją ponownie, by zapytać komputer i odrzucić odrzuconą część przedziału.</p>
+    <span class="msg" id="msg3" aria-live="polite"></span>
+    <div id="g3"></div>
+    <div class="deduction-box" id="ded3" hidden></div>
+  </section>
+
+  <!-- KROK 4: Automatycznie proponowany środek m do ręcznego kliknięcia -->
+  <section id="s4" hidden>
+    <div class="counter-badge">Liczba kliknięć: <span id="cnt4">0</span></div>
+    <h1>Teraz klikamy tylko w środek: m = (l + r) / 2</h1>
+    <p>Aby każdy krok odrzucał dokładnie połowę możliwości, zawsze wybieramy środek aktualnego przedziału <code>m = (l + r) / 2</code> (zaczynając od <code>l = 0, r = 100</code>). Kliknij podświetlony na żółto kafelek, aby wykonać ruch.</p>
+    <span class="msg" id="msg4-guided" aria-live="polite"></span>
+    <div id="g4-guided"></div>
+  </section>
+
+  <!-- KROK 5: Budowanie kodu C++ krok po kroku -->
+  <section id="s5" hidden>
+    <h1>Jak zapisać ten pomysł w kodzie?</h1>
+    <p>Zbudujmy algorytm kawałek po kawałku. Zaczynamy od granic <code>l = 0</code> oraz <code>r = 100</code>, następnie dodajemy szkielet pętli <code>while</code>, a potem wypełniamy środek.</p>
+    <div class="bar">
+      <button id="build-prev" class="arrow-btn" aria-label="Poprzedni krok" title="Poprzedni krok" disabled>←</button>
+      <button id="build-next" class="arrow-btn" aria-label="Następny krok" title="Następny krok">→</button>
+      <button id="build-reset" class="pill-btn">Od nowa</button>
+    </div>
+    <p class="msg" id="msg-build" aria-live="polite"></p>
+    <pre id="build-code" class="build-code"></pre>
+  </section>
+
+  <!-- KROK 6: Kod C++ krok po kroku (warunek m < ans — „czy liczba jest większa niż m?”) -->
+  <section id="s6" hidden>
+    <h1>Działanie kodu: „Czy liczba jest większa niż m?”</h1>
+    <p>Sprawdzamy warunek <code>m &lt; ans</code>. Lewa strona (<code>l</code>) jest czerwona (liczba jest większa od <code>l</code>), a prawa (<code>r</code>) zielona (liczba jest niewiększa od <code>r</code>). Wynikiem jest <code>r</code>.</p>
+    <div class="bar">
+      <button id="step">Następna linia</button>
+      <button id="auto">Start</button>
+      <label><input type="checkbox" id="peek"> pokaż liczbę</label>
+    </div>
+    <p class="msg" id="msg4" aria-live="polite"></p>
+    <div id="g4"></div>
+    <div class="split">
+      <pre id="code"></pre>
+      <div class="vars-wrap">
+        <div class="vars" id="vars"></div>
+        <div class="vars" id="vars-clicks"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KROK 7: Wyścig liniowy vs binarny -->
+  <section id="s7" hidden>
+    <h1>Wyścig: wyszukiwanie liniowe kontra binarne</h1>
+    <p>Oba algorytmy wykonują sprawdzenia z tą samą prędkością. Wybierz wartość n i kliknij Start.</p>
+    <div class="bar">
+      <label>n = <input type="number" id="n" min="2" max="1000000" value="100"></label>
+      <button data-n="10">10</button>
+      <button data-n="100">100</button>
+      <button data-n="1000">1 000</button>
+      <button data-n="1000000">1 000 000</button>
+      <button id="play">▶ Start</button>
+    </div>
+    <p class="keep-visible">Wyszukiwanie liniowe: <span id="cl">0 sprawdzeń</span></p>
+    <canvas id="c1" width="1000" height="48" aria-label="Postęp wyszukiwania liniowego"></canvas>
+    <p class="keep-visible">Wyszukiwanie binarne: <span id="cb">0 sprawdzeń</span></p>
+    <canvas id="c2" width="1000" height="48" aria-label="Postęp wyszukiwania binarnego"></canvas>
+    <p class="msg" id="msg5" aria-live="polite"></p>
+  </section>
+
+  <!-- KROK 8: Wykres i tabela złożoności -->
+  <section id="s8" hidden>
+    <h1>Ile czasu to zajmuje?</h1>
+    <p>Liczba sprawdzeń w najgorszym przypadku. <b style="color:var(--lin)">■</b> liniowo: n &nbsp;&nbsp; <b style="color:var(--bin)">■</b> binarnie: ⌈log₂ n⌉</p>
+    <p id="tip" aria-live="polite"></p>
+    <div class="split">
+      <svg id="plot" viewBox="0 0 600 320" role="img" aria-label="Wykres liczby sprawdzeń w najgorszym przypadku"></svg>
+      <div style="overflow-x:auto;max-width:100%">
+        <table id="tbl">
+          <tr><th>n</th><th>liniowo</th><th>binarnie</th></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- KROK 9: Szukanie w posortowanej tablicy (pierwsza liczba > x) ze wskaźnikami L i R -->
+  <section id="s9" hidden>
+    <div class="top-hud keep-visible">
+      <div class="counter-badge">Liczba kliknięć: <span id="cnt9">0</span></div>
+      <div class="qa-box keep-visible" id="qa9"></div>
+      <div class="arr-title chat keep-visible" id="arr-title9" aria-live="polite"></div>
+    </div>
+    <h1>Zadanie: znajdź pierwszą liczbę większą niż x</h1>
+    <p>Masz posortowaną tablicę liczb (indeksowaną od <code>1</code> do <code>n</code>, ze strażnikami <code>tab[0] = -∞</code> oraz <code>tab[n+1] = ∞</code>). Twoim zadaniem jest znalezienie pozycji (indeksu) <b>pierwszej liczby większej niż x</b>. Elementy <code>≤ x</code> oznaczamy na czerwono (granica <code>L</code>), a <code>&gt; x</code> na zielono (granica <code>R</code>).</p>
+    <p class="msg" id="msg9" aria-live="polite"></p>
+    <div class="arr-wrap keep-visible">
+      <div class="arr-cells keep-visible" id="arr9"></div>
+    </div>
+    <div class="deduction-box" id="ded9" hidden></div>
+  </section>
+  <!-- KROK 10: Budowanie kodu — wersja tablicowa -->
+  <section id="s10" hidden>
+    <h1>Ten sam pomysł dla tablicy</h1>
+    <p>Szukamy indeksu pierwszej liczby większej niż <code>x</code> w posortowanej tablicy <code>tab[1..n]</code>. Zmienia się tylko pytanie.</p>
+    <div class="bar">
+      <button id="build10-prev" class="arrow-btn" aria-label="Poprzedni krok" title="Poprzedni krok" disabled>←</button>
+      <button id="build10-next" class="arrow-btn" aria-label="Następny krok" title="Następny krok">→</button>
+      <button id="build10-reset" class="pill-btn">Od nowa</button>
+    </div>
+    <p class="msg" id="msg10" aria-live="polite"></p>
+    <pre id="build10-code" class="build-code"></pre>
+  </section>
+
+  <!-- KROK 11: Symulacja kodu na tablicy -->
+  <section id="s11" hidden>
+    <h1>Działanie kodu na tablicy</h1>
+    <p>Naciskaj „Następna linia” i obserwuj, jak przesuwają się <code>l</code> i <code>r</code>. Możesz też kliknąć żółte pole.</p>
+    <div class="top-hud keep-visible">
+      <div class="qa-box keep-visible" id="qa11"></div>
+      <div class="arr-title" id="title11" aria-live="polite"></div>
+    </div>
+    <div class="bar">
+      <button id="step11">Następna linia</button>
+      <button id="auto11">Start</button>
+    </div>
+    <p class="msg" id="msg11" aria-live="polite"></p>
+    <div class="arr-wrap"><div class="arr-cells" id="arr11"></div></div>
+    <div class="split">
+      <pre id="code11"></pre>
+      <div class="vars" id="vars11"></div>
+      <div class="chat" id="chat11" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <button id="prev">← Wstecz</button>
+  <div class="footer-center">
+    <div id="dots"></div>
+    <button id="footer-reset" class="pill-btn">Nowa liczba</button>
+    <label class="toggle-desc" title="Ukryj lub pokaż opisy tekstowe, aby tłumaczyć własnymi słowami">
+      <input type="checkbox" id="show-desc" autocomplete="off"> Pokaż opisy
+    </label>
+  </div>
+  <button id="next">Dalej →</button>
+</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const fmt = x => x.toLocaleString('pl-PL');
+
+// Polska odmiana liczebników
+function odmiana(n, formy) {
+  if (n === 1) return fmt(n) + ' ' + formy[0];
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) {
+    return fmt(n) + ' ' + formy[1];
+  }
+  return fmt(n) + ' ' + formy[2];
+}
+const klikniec = n => odmiana(n, ['kliknięcie', 'kliknięcia', 'kliknięć']);
+const sprawdzen = n => odmiana(n, ['sprawdzenie', 'sprawdzenia', 'sprawdzeń']);
+
+/* Obsługa przełącznika "Pokaż opisy" (domyślnie wyłączony) */
+(function () {
+  const toggle = $('show-desc');
+  toggle.checked = false;
+  document.body.classList.add('hide-descriptions');
+
+  toggle.addEventListener('change', () => {
+    document.body.classList.toggle('hide-descriptions', !toggle.checked);
+  });
+})();
+
+function finished(id) {
+  if (!$(id).hidden) $('next').classList.add('go');
+}
+
+// Czat: chatAdd zapisuje pytanie z odpowiedzią, chatLive pokazuje pytanie jeszcze niezadane
+const pytanie = v => 'Ty: Czy Twoja liczba jest większa niż <b>' + v + '</b>?';
+// długa i krótka wersja pytania; krótka pojawia się, gdy kolumny przestają się mieścić
+function chatPill(q) {
+  const b = q.match(/<b>.*?<\/b>/g);
+  const short = b.length > 1 ? b[0] + ' &gt; ' + b[1] + '?' : '&gt; ' + b[0] + '?';
+  return '<span class="chat-pill"><span class="long">' + q + '</span><span class="short">' + short + '</span></span>';
+}
+// pełne pytania w kolumnach; gdy brakuje miejsca - skrócone; dopiero potem znikają najstarsze
+function chatFit(box) {
+  const tooWide = () => box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1;
+  box.classList.remove('compact');
+  if (!tooWide()) return;
+  box.classList.add('compact');
+  while (tooWide() && box.children.length > 1) box.firstElementChild.remove();
+}
+function chatRow(box, cls, html) {
+  const row = document.createElement('div');
+  row.className = cls;
+  row.innerHTML = html;
+  box.appendChild(row);
+  chatFit(box);
+}
+function chatLive(id, q) {
+  const box = $(id);
+  const old = box.querySelector('.live');
+  if (old) { old.remove(); chatFit(box); }
+  if (q) chatRow(box, 'chat-row live', chatPill(q));
+}
+function chatAdd(id, q, a, color) {
+  chatLive(id, '');
+  chatRow($(id), 'chat-row', chatPill(q) + '<span class="chat-pill ' + color + '">' + a.replace('Komputer: ', '<span class="long">Komputer: </span>') + '</span>');
+}
+
+// Rejestr funkcji resetujących dla poszczególnych kroków w stopce
+const resetActions = {};
+
+/* Funkcja rysująca pasek od minVal (domyślnie 0) do maxVal (np. 10 lub 100) */
+function lineRange(id, minVal, maxVal, click, onHover) {
+  const count = maxVal - minVal + 1;
+  const g = $(id);
+  g.innerHTML = '<div class="line' + (count <= 15 ? ' few' : '') + '">'
+    + '<span class="bubble" hidden></span>'
+    + '<div class="cells"></div>'
+    + '<span class="mark" hidden></span><span class="mark r" hidden></span><span class="mark m" hidden></span>'
+    + '<div class="ends"><span>' + minVal + '</span><span>' + maxVal + '</span></div>'
+    + '</div>';
+  const wrap = g.firstChild;
+  const box = wrap.querySelector('.cells');
+  const bub = wrap.querySelector('.bubble');
+  const marks = wrap.querySelectorAll('.mark');
+  const cells = [];
+
+  for (let v = minVal; v <= maxVal; v++) {
+    const d = document.createElement('div');
+    d.textContent = v;
+    box.appendChild(d);
+    cells.push(d);
+  }
+
+  let on = false;
+  const idx = e => {
+    const b = box.getBoundingClientRect();
+    const t = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width));
+    return Math.min(count - 1, Math.floor(t * count));
+  };
+
+  box.onpointermove = e => {
+    const i = idx(e);
+    const val = minVal + i;
+    bub.textContent = val;
+    bub.style.left = Math.min(98, Math.max(2, (i + 0.5) / count * 100)) + '%';
+    bub.hidden = false;
+    if (onHover) onHover(val);
+  };
+  box.onpointerleave = () => {
+    bub.hidden = true;
+    if (onHover) onHover(null);
+  };
+  box.onpointerdown = e => {
+    on = true;
+    try { box.setPointerCapture(e.pointerId); } catch (_) {}
+    box.onpointermove(e);
+  };
+  box.onpointerup = e => {
+    if (on) { on = false; click(minVal + idx(e)); }
+    if (e.pointerType !== 'mouse') bub.hidden = true;
+  };
+  box.onpointercancel = () => { on = false; bub.hidden = true; };
+
+  return { minVal, maxVal, count, cells, marks };
+}
+
+/* Kolorowanie zakresów L (czerwone) i R (zielone) oraz dokładnych znaczników */
+function paint(ui, l, r, m, invert = false) {
+  ui.cells.forEach((c, idx) => {
+    const v = ui.minVal + idx;
+    const isLeft = v <= l;
+    const isRight = v >= r;
+    c.className = isLeft ? (invert ? 'green' : 'red') : isRight ? (invert ? 'red' : 'green') : '';
+    if (v === l || v === r) c.classList.add('edge');
+    if (v === m) c.classList.add('sug');
+  });
+  const setM = (el, v, txt) => {
+    const valid = v !== null && v >= ui.minVal && v <= ui.maxVal;
+    el.hidden = !valid;
+    if (valid) {
+      el.textContent = txt;
+      const idx = v - ui.minVal;
+      const x = (idx + 0.5) / ui.count * 100;
+      const leftHalf = x <= 50;
+      el.style.left = leftHalf ? 'calc(' + x + '% - .35em)' : 'auto';
+      el.style.right = leftHalf ? 'auto' : 'calc(' + (100 - x) + '% - .35em)';
+      const arrow = el === ui.marks[1] ? '▲' : '▼';
+      el.textContent = leftHalf ? arrow + ' ' + txt : txt + ' ' + arrow;
+    }
+  };
+  setM(ui.marks[0], l, 'L=' + l);
+  setM(ui.marks[1], r, 'R=' + r);
+  setM(ui.marks[2], m, 'm=' + m);
+}
+
+/* 1 i 2: zgadywanie z pytaniami po prawej stronie (start: 0..n) */
+function guessing(stepIndex, n) {
+  let ans, clicks, done, answers, lastAsked, lastReply, ui;
+
+  function renderChat(hoverVal) {
+    chatLive('qa' + stepIndex, hoverVal !== null && !done && hoverVal > 0 && hoverVal < n ? pytanie(hoverVal) : '');
+  }
+
+  function updateCells() {
+    ui.cells.forEach((c, idx) => {
+      const v = ui.minVal + idx;
+      if (v === 0 || answers[v] === true) {
+        c.className = 'red';
+      } else if (v === n || answers[v] === false) {
+        c.className = 'green';
+      } else {
+        c.className = '';
+      }
+    });
+  }
+
+  function checkBoundary() {
+    for (let x = 0; x < n; x++) {
+      const leftYes = (x === 0) || (answers[x] === true);
+      const rightNo = (x + 1 === n) || (answers[x + 1] === false);
+      if (leftYes && rightNo) {
+        done = true;
+        finished('s' + stepIndex);
+        const ded = $('ded' + stepIndex);
+        ded.hidden = false;
+        ded.innerHTML = `Wiemy już, że szukana liczba jest niewiększa od <b>${x + 1}</b> (odpowiedź NIE) oraz większa od <b>${x}</b> (odpowiedź TAK) — więc to na pewno <b>${x + 1}</b>!<br>`
+          + `Zajęło Ci to <b>${klikniec(clicks)}</b>. W informatyce jesteśmy pesymistami, więc w najgorszym przypadku musielibyśmy zapytać o wszystkie liczby po kolei, czyli <b>${n}</b> razy — liniowo, złożoność <code>O(n)</code>.`;
+        return;
+      }
+    }
+  }
+
+  function reset() {
+    ans = rnd(1, n);
+    clicks = 0;
+    done = false;
+    answers = {};
+    lastAsked = null;
+    lastReply = null;
+    $('cnt' + stepIndex).textContent = '0';
+    $('qa' + stepIndex).innerHTML = ''; $('qa' + stepIndex).classList.remove('compact');
+    $('ded' + stepIndex).hidden = true;
+    $('ded' + stepIndex).innerHTML = '';
+
+    ui = lineRange('g' + stepIndex, 0, n, v => {
+      if (done || v === 0 || v === n) return;
+      if (answers[v] !== undefined) {
+        lastAsked = v;
+        lastReply = answers[v];
+        renderChat(null);
+        return;
+      }
+      clicks++;
+      $('cnt' + stepIndex).textContent = clicks;
+      const isGreater = ans > v;
+      answers[v] = isGreater;
+      lastAsked = v;
+      lastReply = isGreater;
+      chatAdd('qa' + stepIndex, pytanie(v), 'Komputer: <b>' + (isGreater ? 'TAK' : 'NIE') + '</b>', isGreater ? 'ans-yes' : 'ans-no');
+      updateCells();
+      renderChat(null);
+      checkBoundary();
+    }, hoverVal => renderChat(hoverVal));
+
+    updateCells();
+    renderChat(null);
+  }
+
+  resetActions[stepIndex - 1] = { label: 'Nowa liczba', fn: reset };
+  reset();
+}
+guessing(1, 10);
+guessing(2, 100);
+
+/* 3: ręczne zawężanie zakresu L i R (start: L = 0, R = 100) */
+(function () {
+  let ans, l, r, pending, clicks, done, lastAsked, lastReply, ui;
+
+  function renderChat(hoverVal) {
+    let q = '';
+    if (hoverVal !== null && !done && hoverVal > l && hoverVal < r) q = pytanie(hoverVal);
+    else if (pending !== null) q = pytanie(pending) + ' (kliknij ponownie)';
+    chatLive('qa3', q);
+  }
+
+  function reset() {
+    ans = rnd(1, 100);
+    l = 0;
+    r = 100;
+    pending = null;
+    clicks = 0;
+    done = false;
+    lastAsked = null;
+    lastReply = null;
+    $('cnt3').textContent = '0';
+    $('qa3').innerHTML = ''; $('qa3').classList.remove('compact');
+    $('ded3').hidden = true;
+    $('ded3').innerHTML = '';
+
+    ui = lineRange('g3', 0, 100, v => {
+      if (done) return;
+      if (v <= l || v >= r) {
+        $('msg3').textContent = 'Wybierz liczbę ściśle pomiędzy L = ' + l + ' a R = ' + r + '.';
+        return;
+      }
+      if (pending !== v) {
+        pending = v;
+        paint(ui, l, r, pending);
+        renderChat(null);
+        $('msg3').textContent = 'Wybrano ' + v + '. Kliknij jeszcze raz, aby zapytać komputer.';
+        return;
+      }
+      pending = null;
+      clicks++;
+      $('cnt3').textContent = clicks;
+      const isGreater = ans > v;
+      lastAsked = v;
+      lastReply = isGreater;
+      chatAdd('qa3', pytanie(v), 'Komputer: <b>' + (isGreater ? 'TAK' : 'NIE') + '</b>', isGreater ? 'ans-yes' : 'ans-no');
+
+      if (isGreater) {
+        l = v;
+        $('msg3').textContent = 'Komputer: TAK (liczba > ' + v + ') — przesuwamy L na ' + v + '.';
+      } else {
+        r = v;
+        $('msg3').textContent = 'Komputer: NIE (liczba ≤ ' + v + ') — przesuwamy R na ' + v + '.';
+      }
+      paint(ui, l, r, null);
+      renderChat(null);
+
+      if (l + 1 >= r) {
+        done = true;
+        finished('s3');
+        const ded = $('ded3');
+        ded.hidden = false;
+        ded.innerHTML = `Szukana liczba jest większa od <b>${l}</b> oraz niewiększa od <b>${r}</b> — to na pewno <b>${r}</b>!<br>`
+          + `Zajęło Ci to <b>${klikniec(clicks)}</b>.`;
+        $('msg3').textContent = 'Znaleziono liczbę ' + r + '!';
+      }
+    }, hoverVal => renderChat(hoverVal));
+
+    paint(ui, l, r, null);
+    renderChat(null);
+    $('msg3').textContent = 'Kliknij liczbę pomiędzy L = 0 a R = 100.';
+  }
+
+  resetActions[2] = { label: 'Nowa liczba', fn: reset };
+  reset();
+})();
+
+/* 8: wyścig liniowy vs binarny */
+(function () {
+  let raf;
+  const bar = (id, pct, col) => {
+    const c = $(id);
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = col;
+    x.fillRect(0, 0, c.width * Math.min(1, pct), c.height);
+  };
+
+  // Both strips: red = ruled out, green = meets the requirement, blue = unknown
+  function strip(id, n, redUpTo, greenFrom, target) {
+    const c = $(id);
+    const x = c.getContext('2d');
+    const w = c.width, h = c.height;
+    x.fillStyle = '#b9d9f1';
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = '#f4a9a3';
+    x.fillRect(0, 0, (redUpTo / n) * w, h);
+    if (greenFrom !== null) {
+      const gx = Math.min(w - 6, ((greenFrom - 1) / n) * w);
+      x.fillStyle = '#a8dca8';
+      x.fillRect(gx, 0, w - gx, h);
+    }
+    if (n <= 200) {
+      x.fillStyle = '#ffffff';
+      for (let i = 1; i < n; i++) x.fillRect((i / n) * w - 0.5, 0, 1, h);
+    }
+  }
+
+  // Liniowe kończy się na szukanej: tylko ona robi się zielona, reszta zostaje nieznana
+  function drawRaceLinear(n, checked, target) {
+    const found = checked >= target;
+    strip('c1', n, found ? target - 1 : checked, null, target);
+    if (found) {
+      const c = $('c1'), x = c.getContext('2d');
+      const cw = Math.max(8, c.width / n);
+      const gx = Math.min(c.width - cw, ((target - 1) / n) * c.width);
+      x.fillStyle = '#a8dca8';
+      x.fillRect(gx, 0, cw, c.height);
+    }
+  }
+
+  function drawRaceBinary(n, lo, hi, target) {
+    strip('c2', n, lo, hi, target);
+  }
+
+  function run() {
+    cancelAnimationFrame(raf);
+    const n = Math.min(1000000, Math.max(2, Math.round(+$('n').value) || 100));
+    $('n').value = n;
+    const ans = rnd(1, n);
+    // Symulujemy dokładne kroki binary search wokół ans
+    const history = [{ l: 0, r: n, m: null }];
+    let l = 0, r = n;
+    while (l + 1 < r) {
+      const m = Math.floor((l + r) / 2);
+      if (m < ans) l = m;
+      else r = m;
+      history.push({ l, r, m });
+    }
+    const bsSteps = history.length - 1;
+    const t0 = performance.now();
+    // każde sprawdzenie trwa tyle samo, niezależnie od n
+    const KROK = 0.1; // sekundy
+    const czas = sek => {
+      if (sek < 60) return sek.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+      const t = Math.round(sek);
+      if (t < 3600) return Math.floor(t / 60) + ' min ' + (t % 60) + ' s';
+      if (t < 86400) return Math.floor(t / 3600) + ' godz. ' + Math.floor(t % 3600 / 60) + ' min';
+      return Math.floor(t / 86400) + ' dni ' + Math.floor(t % 86400 / 3600) + ' godz.';
+    };
+    $('msg5').textContent = 'Szukana liczba to ' + fmt(ans) + ' spośród ' + fmt(n) + '.';
+    let shown = false;
+
+    (function frame(now) {
+      const steps = Math.max(0, Math.floor((now - t0) / 1000 / KROK));
+      const a = Math.min(ans, steps);
+      const bIdx = Math.min(bsSteps, steps);
+      const st = history[bIdx];
+      drawRaceLinear(n, a, ans);
+      drawRaceBinary(n, st.l, st.r, ans);
+      $('cl').textContent = sprawdzen(a) + ' · ' + czas(a * KROK)
+        + (a < ans ? ' (zostało ok. ' + czas((ans - a) * KROK) + ')' : ' ✓');
+      $('cb').textContent = sprawdzen(bIdx) + ' · ' + czas(bIdx * KROK) + (bIdx === bsSteps ? ' ✓' : '');
+      if (bIdx === bsSteps && !shown) { shown = true; finished('s7'); }
+      if (a < ans || bIdx < bsSteps) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        $('msg5').textContent = 'Liniowe: ' + sprawdzen(ans) + '. Binarne: ' + sprawdzen(bsSteps) + '.';
+      }
+    })(t0);
+  }
+
+  document.querySelectorAll('#s7 [data-n]').forEach(b => {
+    b.onclick = () => {
+      $('n').value = b.dataset.n;
+      run();
+    };
+  });
+  $('play').onclick = run;
+  drawRaceLinear(100, 0, 50);
+  drawRaceBinary(100, 0, 100, 50);
+})();
+
+/* 8: wykres i tabela złożoności z interaktywnym wyborem maksymalnego n (schodkowy logarytm) */
+(function () {
+  const ns = [10, 100, 1000, 10000, 1000000, 1000000000];
+  let currentMaxN = 1000;
+  const tbl = $('tbl');
+  const rowEls = [];
+  const bsWorst = x => Math.max(1, Math.ceil(Math.log2(x)));
+
+  ns.forEach(n => {
+    const tr = document.createElement('tr');
+    tr.className = 'n-row';
+    tr.dataset.n = n;
+    tr.innerHTML = '<td>' + fmt(n) + '</td><td>' + fmt(n) + '</td><td>' + fmt(bsWorst(n)) + '</td>';
+    tr.onclick = () => {
+      currentMaxN = n;
+      renderChart(currentMaxN);
+    };
+    tbl.appendChild(tr);
+    rowEls.push(tr);
+  });
+
+  function renderChart(N) {
+    rowEls.forEach(tr => tr.classList.toggle('active', +tr.dataset.n === N));
+
+    const svg = $('plot'), W = 500, H = 260, ox = 72, oy = 18;
+    const pts = f => Array.from({ length: 101 }, (_, i) => {
+      const x = Math.max(1, i / 100 * N);
+      return (ox + i / 100 * W).toFixed(1) + ',' + (oy + H - f(x) / N * H).toFixed(1);
+    }).join(' ');
+
+    // Schodkowe punkty (nie-smoothed) dla liczby sprawdzeń wyszukiwania binarnego
+    const stepCoords = [];
+    const samples = 200;
+    let prevY = null;
+    for (let i = 0; i <= samples; i++) {
+      const x = Math.max(1, Math.round(i / samples * N));
+      const sx = (ox + i / samples * W).toFixed(1);
+      const sy = (oy + H - bsWorst(x) / N * H).toFixed(1);
+      if (prevY !== null && prevY !== sy) {
+        stepCoords.push(sx + ',' + prevY);
+      }
+      stepCoords.push(sx + ',' + sy);
+      prevY = sy;
+    }
+
+    const xTicks = N >= 100000000 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1];
+    const ticks = xTicks.map(t => {
+      const x = ox + t * W;
+      return '<line x1="' + x + '" y1="' + (oy + H) + '" x2="' + x + '" y2="' + (oy + H + 5) + '" stroke="#3e2418" stroke-width="1.5"/>'
+        + '<text x="' + x + '" y="' + (oy + H + 21) + '" text-anchor="middle">' + fmt(Math.round(t * N)) + '</text>';
+    }).join('');
+
+    svg.innerHTML = '<line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="' + (oy + H) + '" stroke="#3e2418" stroke-width="2"/>'
+      + '<line x1="' + ox + '" y1="' + (oy + H) + '" x2="' + (ox + W) + '" y2="' + (oy + H) + '" stroke="#3e2418" stroke-width="2"/>'
+      + ticks
+      + '<text x="' + (ox - 8) + '" y="' + (oy + 10) + '" text-anchor="end">' + fmt(N) + '</text>'
+      + '<text x="' + (ox - 8) + '" y="' + (oy + H / 2) + '" text-anchor="end">' + fmt(Math.round(N / 2)) + '</text>'
+      + '<text x="' + (ox + W / 2) + '" y="' + (oy + H + 39) + '" text-anchor="middle">n (kliknij wiersz w tabeli, aby zmienić zakres)</text>'
+      + '<polyline fill="none" stroke="#a8502c" stroke-width="3" points="' + pts(x => x) + '"/>'
+      + '<polyline fill="none" stroke="#2a72b0" stroke-width="3" points="' + stepCoords.join(' ') + '"/>'
+      + '<text x="' + (ox + W + 4) + '" y="' + (oy - 6) + '" text-anchor="end">' + fmt(N) + '</text>'
+      + '<text x="' + (ox + W + 4) + '" y="' + (oy + H - bsWorst(N) / N * H - 8) + '" text-anchor="end">' + fmt(bsWorst(N)) + '</text>'
+      + '<line id="gx" y1="' + oy + '" y2="' + (oy + H) + '" stroke="#3e2418" stroke-dasharray="4" opacity=".4" visibility="hidden"/>'
+      + '<circle id="gl" r="5" fill="#a8502c" visibility="hidden"/><circle id="gb" r="5" fill="#2a72b0" visibility="hidden"/>';
+
+    const show = e => {
+      const b = svg.getBoundingClientRect();
+      const t = Math.min(1, Math.max(0, ((e.clientX - b.left) / b.width * 600 - ox) / W));
+      const x = Math.max(1, Math.round(t * N));
+      const l = x, bn = bsWorst(x);
+      const sx = ox + t * W;
+      const gx = $('gx'), gl = $('gl'), gb = $('gb');
+      gx.setAttribute('x1', sx); gx.setAttribute('x2', sx);
+      gl.setAttribute('cx', sx); gl.setAttribute('cy', oy + H - l / N * H);
+      gb.setAttribute('cx', sx); gb.setAttribute('cy', oy + H - bn / N * H);
+      gx.style.visibility = gl.style.visibility = gb.style.visibility = 'visible';
+      $('tip').textContent = 'n = ' + fmt(x) + ': liniowo ' + fmt(l) + ' sprawdzeń, binarnie ' + fmt(bn) + ' sprawdzeń.';
+    };
+    svg.onpointermove = show;
+    svg.onpointerdown = show;
+  }
+
+  renderChart(currentMaxN);
+})();
+
+/* 9: tablica — znajdź pierwszą liczbę większą niż x ze wskaźnikami L i R */
+(function () {
+  let arr, targetX, l, r, pending, clicks, done, lastAskedIdx, lastReply;
+
+  const pytanieTab = i => 'Czy <b>tab[' + i + ']</b> jest większa niż <b>' + targetX + '</b>?';
+
+  function renderChat(hoverIdx) {
+    $('qa9').innerHTML = `<span class="chat-pill">Szukamy pierwszej liczby większej niż: <b>x = ${targetX}</b></span>`;
+    let q = '';
+    if (hoverIdx !== null && !done && hoverIdx > l && hoverIdx < r) q = pytanieTab(hoverIdx);
+    else if (pending !== null) q = pytanieTab(pending) + ' (kliknij ponownie)';
+    chatLive('arr-title9', q);
+  }
+
+  function renderArray() {
+    const box = $('arr9');
+    box.innerHTML = '';
+    arr.forEach((val, idx) => {
+      const cell = document.createElement('div');
+      cell.className = 'arr-cell';
+      if (idx <= l) cell.classList.add('red');
+      else if (idx >= r) cell.classList.add('green');
+      if (idx === l || idx === r) cell.classList.add('edge');
+      if (pending === idx) cell.classList.add('sug');
+
+      const dispVal = val === -Infinity ? '-∞' : val === Infinity ? '∞' : val;
+      cell.innerHTML = `<span class="val">${dispVal}</span><span class="idx">tab[${idx}]</span>`;
+
+      if (idx === l) {
+        const ml = document.createElement('span');
+        ml.className = 'arr-mark-l';
+        ml.textContent = '▼ L=' + l;
+        cell.appendChild(ml);
+      }
+      if (idx === r) {
+        const mr = document.createElement('span');
+        mr.className = 'arr-mark-r';
+        mr.textContent = '▲ R=' + r;
+        cell.appendChild(mr);
+      }
+
+      cell.onpointerenter = () => renderChat(idx);
+      cell.onpointerleave = () => renderChat(null);
+      cell.onclick = () => {
+        if (done) return;
+        if (idx <= l || idx >= r) {
+          $('msg9').textContent = `Wybierz element ściśle pomiędzy L = ${l} a R = ${r}.`;
+          return;
+        }
+        if (pending !== idx) {
+          pending = idx;
+          $('msg9').textContent = `Wybrano tab[${idx}] = ${val}. Kliknij ponownie, aby zapytać komputer.`;
+          renderChat(null);
+          renderArray();
+          return;
+        }
+        pending = null;
+        clicks++;
+        $('cnt9').textContent = clicks;
+        const isGreater = val > targetX;
+        lastAskedIdx = idx;
+        lastReply = isGreater;
+        chatAdd('arr-title9', pytanieTab(idx), '<b>' + (isGreater ? 'TAK' : 'NIE') + '</b>', isGreater ? 'ans-no' : 'ans-yes');
+
+        if (isGreater) {
+          r = idx;
+          $('msg9').textContent = `Komputer: TAK (tab[${idx}] = ${val} > ${targetX}) — przesuwamy R na ${idx}.`;
+        } else {
+          l = idx;
+          $('msg9').textContent = `Komputer: NIE (tab[${idx}] = ${val} ≤ ${targetX}) — przesuwamy L na ${idx}.`;
+        }
+
+        renderChat(null);
+        renderArray();
+
+        if (l + 1 >= r) {
+          done = true;
+          finished('s9');
+          const ded = $('ded9');
+          ded.hidden = false;
+          const ansDisp = arr[r] === Infinity ? '∞ (brak w tablicy — indeks ' + r + ')' : `tab[${r}] = ${arr[r]}`;
+          ded.innerHTML = `Pierwszy element większy niż <b>${targetX}</b> znajduje się na indeksie <b>R = ${r}</b> (${ansDisp}).<br>`
+            + `Zajęło Ci to <b>${klikniec(clicks)}</b>.`;
+          $('msg9').textContent = `Gotowe! Szukany indeks to R = ${r}.`;
+        }
+      };
+
+      box.appendChild(cell);
+    });
+  }
+
+  function reset() {
+    const len = 12;
+    arr = [-Infinity];
+    let cur = rnd(2, 6);
+    for (let i = 0; i < len; i++) {
+      arr.push(cur);
+      cur += rnd(2, 6);
+    }
+    arr.push(Infinity);
+
+    if (Math.random() < 0.2) {
+      targetX = arr[len] + rnd(1, 5);
+    } else {
+      const targetPos = rnd(1, len);
+      const prevVal = targetPos === 1 ? 0 : arr[targetPos - 1];
+      targetX = prevVal + rnd(0, Math.max(0, arr[targetPos] - prevVal - 1));
+    }
+
+    l = 0;
+    r = arr.length - 1;
+    pending = null;
+    lastAskedIdx = null;
+    lastReply = null;
+    clicks = 0;
+    done = false;
+    $('cnt9').textContent = '0';
+    $('arr-title9').innerHTML = ''; $('arr-title9').classList.remove('compact');
+    $('ded9').hidden = true;
+    $('ded9').innerHTML = '';
+    $('msg9').textContent = `Kliknij element pomiędzy L = 0 a R = ${r}, aby zapytać czy jest większy niż ${targetX}.`;
+    renderChat(null);
+    renderArray();
+  }
+
+  resetActions[8] = { label: 'Nowa tablica', fn: reset };
+  reset();
+})();
+
+/* 4: ręczne klikanie proponowanego środka m (start: l = 0, r = 100) */
+(function () {
+  let ans, l, r, k, ui;
+  function currentMid() {
+    return l + 1 < r ? Math.floor((l + r) / 2) : null;
+  }
+  function reset() {
+    ans = rnd(1, 100);
+    l = 0;
+    r = 100;
+    k = 0;
+    $('cnt4').textContent = '0';
+    ui = lineRange('g4-guided', 0, 100, clicked => {
+      if (l + 1 >= r) return;
+      const m = currentMid();
+      if (clicked !== m) {
+        $('msg4-guided').textContent = 'Kliknij podświetlony na żółto środek: m = ' + m + '.';
+        return;
+      }
+      k++;
+      $('cnt4').textContent = k;
+      let t;
+      if (m < ans) {
+        l = m;
+        t = m + ' jest czerwone (liczba > ' + m + '): staje się nowym L.';
+      } else {
+        r = m;
+        t = m + ' jest zielone (liczba ≤ ' + m + '): staje się nowym R.';
+      }
+      const nextM = currentMid();
+      paint(ui, l, r, nextM);
+      if (l + 1 >= r) finished('s4');
+      $('msg4-guided').textContent = l + 1 < r
+        ? t + ' Kolejny środek to m = ' + nextM + '.'
+        : 'Szukana liczba to R = ' + r + '. Znalazłeś ją w ' + sprawdzen(k) + '!';
+    });
+    const firstM = currentMid();
+    paint(ui, l, r, firstM);
+    $('msg4-guided').textContent = 'Kliknij podświetlony na żółto środek: m = ' + firstM + '.';
+  }
+  resetActions[3] = { label: 'Nowa liczba', fn: reset };
+  reset();
+})();
+
+/* 5: budowanie kodu C++ krok po kroku (l = 0, r = 100) */
+(function () {
+  const stages = [
+    {
+      msg: 'Krok 1: Deklarujemy lewą (l = 0, czerwone — liczba > 0) i prawą (r = 100, zielone — liczba ≤ 100) granicę.',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: true }
+      ]
+    },
+    {
+      msg: 'Krok 2: Dodajemy sam szkielet pętli while (na razie bez warunku w środku).',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while ( ... ) {', added: true },
+        { text: '', added: false },
+        { text: '}', added: true }
+      ]
+    },
+    {
+      msg: 'Krok 3: Uzupełniamy warunek pętli — szukamy, dopóki między l i r jest jeszcze miejsce (l + 1 < r).',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: true },
+        { text: '', added: false },
+        { text: '}', added: false }
+      ]
+    },
+    {
+      msg: 'Krok 4: Wewnątrz pętli wyznaczamy środek przedziału: m = (l + r) / 2.',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: false },
+        { text: '    int m = (l + r) / 2;', added: true },
+        { text: '}', added: false }
+      ]
+    },
+    {
+      msg: 'Krok 5: Dodajemy pusty szkielet instrukcji warunkowej if / else.',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: false },
+        { text: '    int m = (l + r) / 2;', added: false },
+        { text: '    if ( ... ) {', added: true },
+        { text: '', added: false },
+        { text: '    } else {', added: true },
+        { text: '', added: false },
+        { text: '    }', added: true },
+        { text: '}', added: false }
+      ]
+    },
+    {
+      msg: 'Krok 6: Uzupełniamy warunek w if — sprawdzamy, czy środek m jest mniejszy od szukanej liczby (m < ans).',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: false },
+        { text: '    int m = (l + r) / 2;', added: false },
+        { text: '    if (m < ans) {', added: true },
+        { text: '', added: false },
+        { text: '    } else {', added: false },
+        { text: '', added: false },
+        { text: '    }', added: false },
+        { text: '}', added: false }
+      ]
+    },
+    {
+      msg: 'Krok 7: Uzupełniamy pierwsze ramię if — gdy m < ans, liczba m jest czerwona, więc przesuwamy l = m.',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: false },
+        { text: '    int m = (l + r) / 2;', added: false },
+        { text: '    if (m < ans) {', added: false },
+        { text: '        l = m;', added: true },
+        { text: '    } else {', added: false },
+        { text: '', added: false },
+        { text: '    }', added: false },
+        { text: '}', added: false }
+      ]
+    },
+    {
+      msg: 'Krok 8: Uzupełniamy drugie ramię else — w przeciwnym razie m jest zielone, więc przesuwamy r = m.',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: false },
+        { text: '    int m = (l + r) / 2;', added: false },
+        { text: '    if (m < ans) {', added: false },
+        { text: '        l = m;', added: false },
+        { text: '    } else {', added: false },
+        { text: '        r = m;', added: true },
+        { text: '    }', added: false },
+        { text: '}', added: false }
+      ]
+    },
+    {
+      msg: 'Krok 9: Po zakończeniu pętli r wskazuje pierwszą zieloną liczbę — nasz wynik!',
+      lines: [
+        { text: 'int l = 0, r = 100;', added: false },
+        { text: 'while (l + 1 < r) {', added: false },
+        { text: '    int m = (l + r) / 2;', added: false },
+        { text: '    if (m < ans) {', added: false },
+        { text: '        l = m;', added: false },
+        { text: '    } else {', added: false },
+        { text: '        r = m;', added: false },
+        { text: '    }', added: false },
+        { text: '}', added: false },
+        { text: 'cout << r;', added: true }
+      ]
+    }
+  ];
+
+  let idx = 0;
+  function render() {
+    const st = stages[idx];
+    $('build-code').innerHTML = st.lines
+      .map(l => '<div class="' + (l.added ? 'on' : '') + '">' + (l.text ? l.text.replace(/</g, '&lt;') : ' ') + '</div>')
+      .join('');
+    $('msg-build').textContent = st.msg;
+    $('build-prev').disabled = idx === 0;
+    $('build-next').disabled = idx === stages.length - 1;
+    if (idx === stages.length - 1) finished('s5');
+  }
+
+  $('build-next').onclick = () => {
+    if (idx < stages.length - 1) { idx++; render(); }
+  };
+  $('build-prev').onclick = () => {
+    if (idx > 0) { idx--; render(); }
+  };
+  $('build-reset').onclick = () => {
+    idx = 0;
+    render();
+  };
+  render();
+})();
+
+/* 6: kod C++ krok po kroku (m < ans, start l = 0, r = 100) */
+(function () {
+  const src = [
+    'int l = 0, r = 100;      // l: liczba > l, r: liczba <= r',
+    'while (l + 1 < r) {',
+    '    int m = (l + r) / 2;',
+    '    if (m < ans) {',
+    '        l = m;           // m jest czerwone (liczba > m)',
+    '    } else {',
+    '        r = m;           // m jest zielone (liczba <= m)',
+    '    }',
+    '}',
+    'cout << r;               // pierwsze zielone'
+  ];
+  $('code').innerHTML = src.map(s => '<div>' + s.replace(/</g, '&lt;') + '</div>').join('');
+  const lines = $('code').children;
+  let ans, l, r, m, next, k, ui, timer;
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    $('auto').textContent = 'Start';
+  }
+
+  function show(line, text) {
+    [...lines].forEach((d, i) => d.classList.toggle('on', i === line));
+    paint(ui, l ?? -1, r ?? 101, next >= 2 && next <= 6 ? m : null, false);
+    $('vars').innerHTML = [
+      ['l', l],
+      ['r', r],
+      ['m', m],
+      ['liczba', $('peek').checked ? ans : '?']
+    ].map(v => '<b>' + v[0] + ' = ' + (v[1] ?? '–') + '</b>').join('');
+    $('vars-clicks').innerHTML = '<b>kliknięcia = ' + k + '</b>';
+    if (text !== undefined) $('msg4').textContent = text;
+  }
+
+  let cur = -1;
+  function step() {
+    if (next < 0) return;
+    cur = next;
+    let t;
+    if (cur === 0) {
+      l = 0; r = 100; next = 1;
+      t = 'Start: 0 na pewno jest czerwone (liczba > 0), a 100 na pewno zielone (liczba ≤ 100).';
+    } else if (cur === 1) {
+      const go = l + 1 < r;
+      t = 'Czy ' + l + ' + 1 < ' + r + '? ' + (go ? 'Tak, są jeszcze nieznane kafelki.' : 'Nie, L i R stoją obok siebie.');
+      next = go ? 2 : 9;
+      m = null;
+    } else if (cur === 2) {
+      m = Math.floor((l + r) / 2);
+      t = 'Środek: m = (' + l + ' + ' + r + ') / 2 = ' + m;
+      next = 3;
+    } else if (cur === 3) {
+      k++;
+      const y = m < ans;
+      t = 'Czy ' + m + ' < liczba? ' + (y ? 'Tak, więc ' + m + ' jest mniejsze od szukanej (czerwone).' : 'Nie, więc liczba ≤ ' + m + ' (zielone).');
+      next = y ? 4 : 6;
+    } else if (cur === 4) {
+      l = m;
+      t = 'l = ' + m + '. Wszystko aż do L jest czerwone.';
+      next = 1;
+    } else if (cur === 6) {
+      r = m;
+      t = 'r = ' + m + '. Wszystko od R w prawo jest zielone.';
+      next = 1;
+    } else {
+      next = -1;
+      t = 'Wynik: ' + r + ', znaleziony w ' + sprawdzen(k) + '.';
+      $('step').disabled = $('auto').disabled = true;
+      stop();
+      finished('s6');
+    }
+    show(cur, t);
+  }
+
+  function reset() {
+    stop();
+    ans = rnd(1, 100);
+    l = r = m = null;
+    k = 0;
+    next = 0;
+    cur = -1;
+    $('step').disabled = $('auto').disabled = false;
+    ui = lineRange('g4', 0, 100, i => {
+      if (next >= 2 && next <= 6 && Math.abs(i - m) <= 1) {
+        const was = m;
+        do { step(); } while (next !== 1);
+        $('msg4').textContent += ' (sprawdzono ' + was + ')';
+      } else {
+        $('msg4').textContent = next >= 2 && next <= 6
+          ? 'Najlepszy wybór to żółta liczba: ' + m + '.'
+          : 'Kliknij „Następna linia”, aż pojawi się żółta liczba.';
+      }
+    });
+    show(-1, 'Kliknij „Następna linia”, aby rozpocząć. Możesz też kliknąć żółtą liczbę.');
+  }
+
+  $('step').onclick = () => { stop(); step(); };
+  $('auto').onclick = () => {
+    if (timer) return stop();
+    $('auto').textContent = 'Pauza';
+    step();
+    if (next >= 0) timer = setInterval(step, 900);
+  };
+  resetActions[5] = { label: 'Nowa liczba', fn: reset };
+  $('peek').onchange = () => show(cur);
+  reset();
+})();
+
+/* 10: budowanie kodu — wersja tablicowa */
+(function () {
+  const L0 = 'int l = 0, r = n + 1;';
+  const W = 'while (l + 1 < r) {';
+  const M = '    int m = (l + r) / 2;';
+  const IF = '    if (tab[m] > x) {';
+  // każdy etap: opis, linie i numery linii nowo dodanych
+  const stages = [
+    ['Granice: tab[0] = -∞ jest na pewno czerwone, tab[n+1] = ∞ na pewno zielone.', [L0], [0]],
+    ['Szkielet pętli while.', [L0, 'while ( ... ) {', '', '}'], [1, 3]],
+    ['Szukamy, dopóki l i r nie stoją obok siebie.', [L0, W, '', '}'], [1]],
+    ['Środek przedziału. Zawsze l < m < r, więc strażników nigdy nie czytamy.', [L0, W, M, '}'], [2]],
+    ['Szkielet if / else.', [L0, W, M, '    if ( ... ) {', '', '    } else {', '', '    }', '}'], [3, 5, 7]],
+    ['Pytanie: czy tab[m] jest większe niż x?', [L0, W, M, IF, '', '    } else {', '', '    }', '}'], [3]],
+    ['TAK: tab[m] spełnia warunek (zielone), więc r = m.', [L0, W, M, IF, '        r = m;', '    } else {', '', '    }', '}'], [4]],
+    ['NIE: tab[m] nie spełnia warunku (czerwone), więc l = m.', [L0, W, M, IF, '        r = m;', '    } else {', '        l = m;', '    }', '}'], [6]],
+    ['Wynik to r. Jeśli r = n + 1, w tablicy nie ma liczby większej niż x.', [L0, W, M, IF, '        r = m;', '    } else {', '        l = m;', '    }', '}', 'cout << r;'], [9]]
+  ];
+  let i = 0;
+  function render() {
+    const [msg, lines, added] = stages[i];
+    $('build10-code').innerHTML = lines
+      .map((t, j) => '<div class="' + (added.includes(j) ? 'on' : '') + '">' + (t ? t.replace(/</g, '&lt;') : ' ') + '</div>')
+      .join('');
+    $('msg10').textContent = msg;
+    $('build10-prev').disabled = i === 0;
+    $('build10-next').disabled = i === stages.length - 1;
+    if (i === stages.length - 1) finished('s10');
+  }
+  $('build10-next').onclick = () => { if (i < stages.length - 1) { i++; render(); } };
+  $('build10-prev').onclick = () => { if (i > 0) { i--; render(); } };
+  $('build10-reset').onclick = () => { i = 0; render(); };
+  render();
+})();
+
+/* 11: symulacja kodu na tablicy */
+(function () {
+  const src = [
+    'int l = 0, r = n + 1;',
+    'while (l + 1 < r) {',
+    '    int m = (l + r) / 2;',
+    '    if (tab[m] > x) {',
+    '        r = m;      // zielone',
+    '    } else {',
+    '        l = m;      // czerwone',
+    '    }',
+    '}',
+    'cout << r;          // pierwsza > x'
+  ];
+  $('code11').innerHTML = src.map(t => '<div>' + t.replace(/</g, '&lt;') + '</div>').join('');
+  const lines = $('code11').children;
+  const n = 12;
+  let arr, x, l, r, m, next, cur, k, timer;
+  const show = v => v === -Infinity ? '-∞' : v === Infinity ? '∞' : v;
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    $('auto11').textContent = 'Start';
+  }
+
+  function render(title, msg) {
+    [...lines].forEach((d, i) => d.classList.toggle('on', i === cur));
+    const active = next >= 3 && m !== null;
+    const box = $('arr11');
+    box.innerHTML = '';
+    arr.forEach((val, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'arr-cell'
+        + (l !== null && i <= l ? ' red' : '')
+        + (r !== null && i >= r ? ' green' : '')
+        + (active && i === m && i > l && i < r ? ' sug' : '');
+      cell.innerHTML = '<span class="val">' + show(val) + '</span><span class="idx">tab[' + i + ']</span>'
+        + (i === l ? '<span class="arr-mark-l">▼ L=' + l + '</span>' : '')
+        + (i === r ? '<span class="arr-mark-r">▲ R=' + r + '</span>' : '')
+        + (active && i === m && i !== l && i !== r ? '<span class="arr-mark-l">▼ m=' + m + '</span>' : '');
+      cell.onclick = () => {
+        // kliknięcie żółtego pola wykonuje cały obieg pętli
+        if (next >= 3 && next <= 6 && i === m) {
+          stop();
+          do { step(); } while (next !== 1);
+        }
+      };
+      box.appendChild(cell);
+    });
+    // na wąskim ekranie przewiń tablicę do środka
+    const c = box.children[m];
+    if (active && c) box.parentElement.scrollLeft = c.offsetLeft - box.parentElement.clientWidth / 2;
+    $('vars11').innerHTML = [['x', x], ['l', l], ['r', r], ['m', m], ['sprawdzenia', k]]
+      .map(v => '<b>' + v[0] + ' = ' + (v[1] ?? '–') + '</b>').join('');
+    if (title !== undefined) $('title11').innerHTML = title;
+    $('msg11').textContent = msg || '';
+  }
+
+  function step() {
+    if (next < 0) return;
+    cur = next;
+    let title, msg;
+    if (cur === 0) {
+      l = 0; r = n + 1; next = 1;
+      msg = 'Start: tab[0] czerwone, tab[' + r + '] zielone.';
+    } else if (cur === 1) {
+      const go = l + 1 < r;
+      title = 'Czy ' + l + ' + 1 &lt; ' + r + '? <b>' + (go ? 'TAK' : 'NIE') + '</b>';
+      next = go ? 2 : 9;
+      m = null;
+    } else if (cur === 2) {
+      m = Math.floor((l + r) / 2);
+      title = 'm = (' + l + ' + ' + r + ') / 2 = <b>' + m + '</b>';
+      next = 3;
+    } else if (cur === 3) {
+      k++;
+      const yes = arr[m] > x;
+      title = 'Czy <b>tab[' + m + '] = ' + arr[m] + '</b> jest większa niż <b>' + x + '</b>? — <span style="color:' + (yes ? '#216e21">TAK' : '#a8322a">NIE') + '</span>';
+      next = yes ? 4 : 6;
+      chatAdd('chat11', 'Czy <b>tab[' + m + '] = ' + arr[m] + '</b> jest większa niż <b>' + x + '</b>?', '<b>' + (yes ? 'TAK' : 'NIE') + '</b>', yes ? 'ans-no' : 'ans-yes');
+    } else if (cur === 4) {
+      r = m; next = 1;
+      msg = 'r = ' + m + '. Od R w prawo wszystko jest zielone.';
+    } else if (cur === 6) {
+      l = m; next = 1;
+      msg = 'l = ' + m + '. Aż do L wszystko jest czerwone.';
+    } else {
+      next = -1;
+      title = r === n + 1 ? 'Wynik: <b>' + r + '</b> — brak liczby większej niż ' + x : 'Wynik: <b>' + r + '</b>, bo tab[' + r + '] = ' + arr[r];
+      $('step11').disabled = $('auto11').disabled = true;
+      stop();
+      finished('s11');
+    }
+    render(title, msg);
+  }
+
+  function reset() {
+    stop();
+    arr = [-Infinity];
+    let v = rnd(2, 6);
+    for (let i = 0; i < n; i++) { arr.push(v); v += rnd(2, 6); }
+    arr.push(Infinity);
+    x = rnd(0, arr[n] + 2);
+    l = r = m = cur = null;
+    next = 0;
+    k = 0;
+    $('step11').disabled = $('auto11').disabled = false;
+    $('chat11').innerHTML = ''; $('chat11').classList.remove('compact');
+    $('qa11').innerHTML = '<span class="chat-pill">Szukamy pierwszej liczby większej niż: <b>x = ' + x + '</b></span>';
+    render('', 'Naciśnij „Następna linia”, aby rozpocząć.');
+  }
+
+  $('step11').onclick = () => { stop(); step(); };
+  $('auto11').onclick = () => {
+    if (timer) return stop();
+    $('auto11').textContent = 'Pauza';
+    step();
+    if (next >= 0) timer = setInterval(step, 1100);
+  };
+  resetActions[10] = { label: 'Nowa tablica', fn: reset };
+  reset();
+})();
+
+/* nawigacja między krokami */
+(function () {
+  const pages = [...document.querySelectorAll('section')];
+  let at = 0;
+  const dots = pages.map((p, i) => {
+    const d = document.createElement('button');
+    d.setAttribute('aria-label', 'Krok ' + (i + 1));
+    d.onclick = () => go(i);
+    $('dots').appendChild(d);
+    return d;
+  });
+
+  function go(i) {
+    at = Math.min(pages.length - 1, Math.max(0, i));
+    for (const id of ['auto', 'auto11']) if ($(id).textContent === 'Pauza') $(id).click();
+    pages.forEach((p, j) => p.hidden = j !== at);
+    dots.forEach((d, j) => j === at ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current'));
+    $('prev').disabled = at === 0;
+    $('next').disabled = at === pages.length - 1;
+    $('next').classList.remove('go');
+
+    const footerReset = $('footer-reset');
+    const act = resetActions[at];
+    if (act) {
+      footerReset.hidden = false;
+      footerReset.textContent = act.label;
+      footerReset.onclick = act.fn;
+    } else {
+      footerReset.hidden = true;
+    }
+
+    document.querySelector('main').scrollTop = 0;
+    try { history.replaceState(null, '', '#s' + (at + 1)); } catch (e) {}
+  }
+
+  $('prev').onclick = () => go(at - 1);
+  $('next').onclick = () => go(at + 1);
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') go(at + 1);
+    if (e.key === 'ArrowLeft') go(at - 1);
+  });
+  const fromHash = () => go((+location.hash.slice(2) || 1) - 1);
+  addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+
+</body></html>
